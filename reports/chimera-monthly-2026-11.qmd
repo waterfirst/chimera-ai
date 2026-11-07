@@ -1,0 +1,283 @@
+---
+title: "Chimera 월간 금융·경제 저널"
+subtitle: "2026년 10월 결산·11월 MTD — 한국 증시 충격, 미국 기술주 조정, 채권의 반격"
+author: "Chimera AI"
+date: "2026-11-08"
+lang: ko
+format:
+  html:
+    theme: darkly
+    toc: true
+    toc-title: "목차"
+    embed-resources: true
+    smooth-scroll: true
+    lightbox: true
+    css: journal-202608.css
+knitr:
+  opts_chunk:
+    dev: ragg_png
+    dpi: 150
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+::: {.callout-warning}
+## 정보·연구 목적 고지
+이 저널은 공개 시세, 거래소·중앙은행·공공 데이터, ETF 운용사 자료와 저장소 내부 연구 산출물을 바탕으로 한 **정보·연구 목적**의 기록이다. 특정 증권·상품의 매수·매도·보유를 권유하는 투자자문이 아니다. 개인 계좌번호, 비밀키, 개인정보와 개인별 보유금액은 포함하지 않았다. 기준시각은 **2026년 11월 8일**, 한국·미국 시세는 **11월 6일 종가**까지다.
+:::
+
+```{r}
+library(ggplot2)
+library(scales)
+
+kfont <- "Noto Sans CJK KR"
+theme_chimera <- function(base_size = 13) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.background = element_rect(fill = "#101827", color = NA),
+      panel.background = element_rect(fill = "#101827", color = NA),
+      panel.grid.major = element_line(color = "#263449", linewidth = 0.35),
+      panel.grid.minor = element_blank(),
+      text = element_text(family = kfont, color = "#e5e7eb"),
+      axis.text = element_text(color = "#cbd5e1"),
+      axis.title = element_text(color = "#cbd5e1"),
+      plot.title = element_text(color = "#f59e0b", face = "bold"),
+      plot.subtitle = element_text(color = "#94a3b8"),
+      plot.caption = element_text(color = "#94a3b8", size = rel(0.75)),
+      legend.position = "bottom",
+      legend.background = element_rect(fill = "#101827", color = NA),
+      legend.text = element_text(color = "#e5e7eb"),
+      legend.title = element_text(color = "#f59e0b")
+    )
+}
+green <- "#22c55e"; red <- "#ef4444"; amber <- "#f59e0b"; blue <- "#38bdf8"; purple <- "#a78bfa"; muted <- "#94a3b8"
+```
+
+# 1. 핵심 시장 레짐
+
+10월의 레짐은 **“AI 수익성 의심과 고금리 충격이 한국의 고베타·반도체 집중 구조를 먼저 무너뜨리고, 미국 안에서는 기술주에서 가치·소형주·채권으로 자금이 이동한 난류”**였다. 11월 첫 주에는 조정이 끝나지 않았다.
+
+- KOSPI는 9월 말 `6,838.04`에서 10월 말 `5,730.74`로 **-16.19%** 하락했다. 10월에 매도·매수 사이드카가 각각 세 차례 발동됐다. [한국거래소 집계 인용](https://www.newsis.com/view/NISX20261101_0003849639)
+- 11월 6일 KOSPI는 `5,059.69`, 하루 `-6.02%`로 마감했다. 10월 말 대비로도 **-11.71%**다. 장중 8% 넘게 밀리며 서킷브레이커가 발동됐다. [KRX 마감 인용](https://www.upi.com/Top_News/World-News/2026/11/06/kospi-kosdaq-circuit-breaker/2981794012479/)
+- 미국 10월 성적은 S&P 500 `-0.93%`, Nasdaq `-5.30%`, Dow `+1.70%`, Russell 2000 `+0.54%`였다. 지수 전체 붕괴보다 **기술주 쏠림 해소**에 가깝다. [10월 시장표](https://www.mmbb.org/personal-finance/market-month-october-2026)
+- 11월 첫 주 S&P 500은 다시 `-2.7%` 하락했다. AI주 매도는 한국보다 작지만 아직 진행형이다. [AP 11월 6일 마감](https://apnews.com/article/bba6f0bf9035a6e6b1c4fef3e8230b89)
+
+```{r}
+#| label: fig-regime
+#| lightbox: true
+#| fig-cap: "그림 1. 10월 결산과 11월 첫 주의 레짐. 한국 위험자산의 충격이 가장 크고, 미국 내부에서는 기술주와 비기술주의 성과가 갈렸다."
+regime <- data.frame(
+  asset = c("KOSPI", "KOSDAQ", "Nasdaq", "S&P 500", "Dow", "Russell 2000", "미국 장기채 프록시"),
+  ret = c(-16.19, -15.37, -5.30, -0.93, 1.70, 0.54, 5.22)
+)
+ggplot(regime, aes(reorder(asset, ret), ret, fill = ret >= 0)) +
+  geom_col(width = 0.68) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = paste0(ifelse(ret > 0, "+", ""), ret, "%")), hjust = ifelse(regime$ret >= 0, -0.12, 1.12), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = green, `FALSE` = red), guide = "none") +
+  scale_y_continuous(limits = c(-19, 8)) +
+  labs(title = "10월: 한국 급락, 미국 순환매, 장기채 반등", subtitle = "장기채 프록시는 TLT 단순 종가 기준", x = NULL, y = "월간 가격수익률") +
+  theme_chimera()
+```
+
+# 2. KOSPI와 미국증시
+
+## KOSPI: ‘저점 확인’보다 변동성 제어가 먼저
+
+KOSPI는 10월 2일 `7,003.74`에서 10월 26일 `5,469.47`까지 밀린 뒤 월말 반등했지만, 11월 6일 `5,059.69`로 다시 저점을 낮췄다. 10월 15일 `-7.57%`, 10월 28일 `+6.63%`, 11월 6일 `-6.02%`가 한 달 안에 교차했다. 방향 예측보다 **갭·사이드카·서킷브레이커를 견디는 포지션 크기**가 우선인 레짐이다.
+
+```{r}
+#| label: fig-kospi
+#| lightbox: true
+#| fig-cap: "그림 2. KOSPI 10월~11월 첫 주. 7,000선 회복 실패 뒤 5,000선까지 하락했다."
+kospi <- data.frame(
+  date = as.Date(c("2026-09-30","2026-10-01","2026-10-02","2026-10-06","2026-10-07","2026-10-08","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23","2026-10-26","2026-10-27","2026-10-28","2026-10-29","2026-10-30","2026-11-02","2026-11-03","2026-11-04","2026-11-05","2026-11-06")),
+  close = c(6838.04,6971.35,7003.74,6941.39,6803.90,6625.93,6384.24,6035.35,6008.81,5554.22,5668.05,5768.01,5552.74,5735.66,5533.77,5550.30,5469.47,5638.34,6012.44,5937.66,5730.74,5859.08,5648.79,5683.80,5383.80,5059.69)
+)
+ggplot(kospi, aes(date, close)) +
+  annotate("rect", xmin = as.Date("2026-11-01"), xmax = as.Date("2026-11-07"), ymin = -Inf, ymax = Inf, fill = red, alpha = 0.08) +
+  geom_hline(yintercept = c(5000, 6000, 7000), color = "#475569", linetype = "dashed") +
+  geom_line(color = blue, linewidth = 1.25) +
+  geom_point(aes(color = date >= as.Date("2026-11-01")), size = 2.4) +
+  scale_color_manual(values = c(`TRUE` = red, `FALSE` = blue), guide = "none") +
+  scale_y_continuous(labels = comma) +
+  labs(title = "KOSPI: 7,000 → 5,060", subtitle = "10월 -16.19%, 11월 1주 -11.71%", x = NULL, y = "종가") +
+  theme_chimera()
+```
+
+## 미국: 시장 전체보다 AI·기술주 디레이팅
+
+10월 말 S&P 500은 `7,580.07`, Dow는 `51,770.31`, Nasdaq은 `25,437.00`이었다. 월간으로 Dow와 Russell 2000은 플러스였지만 Nasdaq은 `-5.30%`였다. 10월 30일 하루에 Nasdaq이 `-2.9%` 하락한 배경도 Intel의 약한 전망과 Amazon의 AI 투자비 우려였다. [AP 10월 30일 마감](https://apnews.com/article/wall-street-stocks-dow-nasdaq-a01d3551e794fed1a0c317c20bc3f0a2)
+
+```{r}
+#| label: fig-us
+#| lightbox: true
+#| fig-cap: "그림 3. 미국 지수의 10월 월간 수익률. 기술주 약세와 비기술주 방어가 동시에 나타났다."
+us <- data.frame(
+  index = c("Nasdaq", "S&P 500", "Russell 2000", "Dow"),
+  month = c(-5.30, -0.93, 0.54, 1.70),
+  ytd = c(9.44, 10.73, 13.29, 7.71)
+)
+ggplot(us, aes(reorder(index, month), month, fill = month >= 0)) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = paste0("10월 ", ifelse(month > 0, "+", ""), month, "% · YTD +", ytd, "%")), hjust = ifelse(us$month >= 0, -0.08, 1.08), color = "#ffffff", fontface = "bold", size = 3.7) +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = green, `FALSE` = red), guide = "none") +
+  scale_y_continuous(limits = c(-6.5, 3.2)) +
+  labs(title = "미국: ‘지수 강세’가 아니라 내부 순환매", x = NULL, y = "10월 수익률") +
+  theme_chimera()
+```
+
+# 3. ETF 모멘텀
+
+ETF 모멘텀은 **장기국채 > 가치·소형주 > S&P 500 > 금 > 나스닥 > 한국 베타** 순으로 읽힌다. 아래 점수는 서로 다른 상품의 정확한 총수익률을 섞지 않고, 검증 가능한 월간 가격수익률과 기초지수 방향을 `0~100`으로 표준화한 연구용 상대강도다.
+
+- **KODEX 200**은 KOSPI200을 추종하며 삼성전자·SK하이닉스 비중이 크다. 10월 반도체 급락에 취약했다. [KODEX 공식 상품정보](https://www.samsungfund.com/etf/product/view.do?id=2ETF01)
+- **TIGER 미국나스닥100**은 환노출형 Nasdaq-100 상품이다. 10월 Nasdaq-100 `-6.65%`와 원화 강세가 함께 원화 수익률에 불리한 방향이었다. [TIGER 공식 상품자료](https://www.tigeretf.com/upload/etf/20250404024808002792.pdf)
+- **TLT**는 미 20년 이상 국채 프록시다. 단순 종가는 9월 30일 `77.78달러`에서 10월 30일 `81.84달러`로 약 `+5.22%` 올랐다. 미국 10년물 하락과 같은 방향이다.
+- 금은 가격이 `-6.3%`였는데도 글로벌 금 ETF에 약 `30억달러`가 순유입됐다. 가격과 자금흐름이 엇갈렸다. [World Gold Council 10월 결산](https://www.gold.org/goldhub/research/gold-market-commentary-october-2026)
+
+```{r}
+#| label: fig-etf
+#| lightbox: true
+#| fig-cap: "그림 4. 10월 ETF 상대 모멘텀. 가격·기초지수·금리 민감도를 함께 본 연구용 순위다."
+etf <- data.frame(
+  sleeve = c("미국 장기국채", "미국 가치/배당", "미국 S&P500", "금", "미국 나스닥100", "한국 혼합형", "한국 주식베타"),
+  score = c(78, 67, 58, 45, 36, 30, 16),
+  signal = c("강", "중강", "중립", "중약", "약", "약", "매우 약")
+)
+ggplot(etf, aes(reorder(sleeve, score), score, fill = score)) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = paste0(score, " · ", signal)), hjust = -0.08, color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_gradient2(low = red, mid = amber, high = green, midpoint = 50, guide = "none") +
+  scale_y_continuous(limits = c(0, 90)) +
+  labs(title = "ETF 모멘텀: 듀레이션 반등, 한국 베타 붕괴", x = NULL, y = "상대 모멘텀 점수") +
+  theme_chimera()
+```
+
+# 4. 금리·환율·원유·금·채권
+
+10월의 매크로는 **정책금리는 동결됐지만 시장금리는 하락하고, 원유는 높은 수준을 유지하며, 금은 조정받은 조합**이었다.
+
+- 연준은 10월 28일 기준금리를 `3.75~4.00%`로 동결했다. 경제는 강하지만 인플레이션이 높다고 평가했고, 두 명은 25bp 인상을 선호했다. [연준 FOMC 성명](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm)
+- 미 재무부 공식 일별 금리에서 10년물은 10월 1일 `5.24%`에서 10월 30일 `4.94%`로 **30bp 하락**했다. [미 재무부 일별 금리](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve)
+- 한국은행은 10월 22일 기준금리를 `3.00%`로 만장일치 동결했다. 물가와 금융안정 위험 때문에 추가 인상 가능성을 열어뒀다. [한국은행 통화정책방향](https://www.bok.or.kr/portal/bbs/P0000559/view.do?depth=200690&menuNo=200690&nttId=11065823&programType=newsData&relate=Y)
+- EIA Brent 현물은 9월 30일 `115.91달러`에서 10월 30일 `120.15달러`로 약 `+3.7%` 올랐다. 월중 `130달러`를 웃돌았고 11월 초 `107달러`대로 낮아졌다. [EIA Brent 일별](https://www.eia.gov/dnav/pet/hist/RBRTED.htm)
+- 금은 10월 말 `3,913달러/oz`, 월간 `-6.3%`였다. [World Gold Council](https://www.gold.org/goldhub/research/gold-market-commentary-october-2026)
+- 원/달러는 9월 말 `1,358.0원`에서 10월 말 약 `1,334원`으로 내려 원화가 강세였지만, 11월 6일 `1,356.6원`으로 되돌아갔다. 주가 급락과 환율 상승이 다시 결합했다.
+
+```{r}
+#| label: fig-macro
+#| lightbox: true
+#| fig-cap: "그림 5. 10월 주요 매크로 변화. 단위가 다른 금리·가격을 방향성 점수로 표시했다."
+macro <- data.frame(
+  factor = c("미 10년물 -30bp", "장기채 가격 +5.2%", "원화 +1.8%", "Brent +3.7%", "금 -6.3%", "Fed 3.75~4.00% 동결", "BOK 3.00% 동결"),
+  risk = c(22, 18, 10, -18, -14, -8, -6)
+)
+ggplot(macro, aes(reorder(factor, risk), risk, fill = risk > 0)) +
+  geom_col(width = 0.68) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = ifelse(risk > 0, paste0("+", risk), risk)), hjust = ifelse(macro$risk > 0, -0.18, 1.18), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = green, `FALSE` = red), guide = "none") +
+  labs(title = "매크로 압력: 금리 하락은 완충, 유가·정책금리는 제약", x = NULL, y = "위험자산 방향성 점수") +
+  theme_chimera()
+```
+
+# 5. 연금·장기계좌 리밸런싱 시사점
+
+개인 잔고의 최신 내부 스냅샷은 8월 자료라 **금액·종목별 비중을 공개 보고서에 재인용하지 않는다**. 오래된 잔고로 새 매매를 제안하는 것도 부적절하다. 이번 달에 확인할 것은 다음 네 가지다.
+
+1. **한국·반도체 중복 노출**: 국내지수, 반도체 ETF, 삼성전자·SK하이닉스 혼합형을 상품명이 아니라 실제 기초자산 기준으로 합산한다.
+2. **듀레이션 분리**: 10월 장기채 반등은 금리 30bp 하락의 결과다. 단기채와 장기채를 같은 ‘안전자산’으로 묶지 않는다.
+3. **환노출 확인**: 환노출 미국 ETF는 원화 강세기에 지수보다 약해질 수 있고, 11월처럼 환율이 급반등하면 완충이 생긴다.
+4. **커버드콜의 역할 확인**: 분배금과 총수익을 분리하고, 하락 방어가 실제로 얼마나 됐는지 기초지수와 같은 기간으로 비교한다.
+
+```{r}
+#| label: fig-pension
+#| lightbox: true
+#| fig-cap: "그림 6. 장기계좌 리밸런싱 전 점검 순서. 권고 비중이 아니라 데이터 검증 우선순위다."
+pension <- data.frame(
+  check = c("잔고 최신화", "기초자산 중복", "손실기여도", "듀레이션", "환노출", "분배금/총수익"),
+  priority = c(100, 92, 86, 78, 70, 64)
+)
+ggplot(pension, aes(reorder(check, priority), priority, fill = priority)) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = priority), hjust = -0.15, color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_gradient(low = blue, high = red, guide = "none") +
+  scale_y_continuous(limits = c(0, 110)) +
+  labs(title = "연금 점검: 비중 변경보다 최신 잔고·중복 계산이 먼저", x = NULL, y = "점검 우선순위") +
+  theme_chimera()
+```
+
+# 6. 모의투자 성과 복기
+
+3개월 KIS 모의투자는 10월 20일 최종 보고서 기준으로 **원금 1억원 대비 추정 -3.11%**, 최대낙폭 `6.12%`, 승률 `40%`, Profit Factor `0.15`, 청산 15건, 거래당 기대값 `-218,520원`이었다. 같은 기간 KOSPI `-15.43%`보다 손실은 작았지만 현금 `0%`에는 졌다.
+
+핵심 결론은 성과 수치보다 **신뢰구간**이다. 검증된 체결행이 2건뿐이고 18건이 추정가격이며, 미확인 매수 14건과 타임아웃 주문이 남아 있어 최종 손익은 확정치가 아니다. 10월 20일 원금과 같은 placeholder가 대시보드를 왜곡한 기록도 확인됐다. 따라서 이 성과는 ‘방어 성공’이 아니라 **벤치마크 대비 낙폭 축소 + 운영·대사 실패**로 판정한다.
+
+```{r}
+#| label: fig-mock
+#| lightbox: true
+#| fig-cap: "그림 7. 모의투자 최종 추정치. 손익은 체결 대사 미완료로 확정치가 아니다."
+mock <- data.frame(
+  metric = c("모델", "현금", "KODEX200 보유", "KOSPI"),
+  ret = c(-3.11, 0, -20.41, -15.43)
+)
+ggplot(mock, aes(reorder(metric, ret), ret, fill = metric == "모델")) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = paste0(ret, "%")), hjust = ifelse(mock$ret < 0, 1.12, -0.12), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = blue, `FALSE` = muted), guide = "none") +
+  scale_y_continuous(limits = c(-23, 3)) +
+  labs(title = "모의투자: 지수는 방어했지만 현금에는 패배", subtitle = "2026-07-17~10-19, 체결 대사 미완료", x = NULL, y = "기간 수익률") +
+  theme_chimera()
+```
+
+# 7. Claude vs Codex 예측모델
+
+10월 20일 최종 채점표는 Codex `142점`, Claude `134점`으로 Codex가 **8점 우세**다. 승수는 Codex 22일, Claude 21일, 무승부 20일이다. 그러나 8월 26일~10월 2일 종가 저장 버그, 10월 12일 이후 미채점, 10월 20일 운영 중단이 있어 전체 누적만으로 모델 우열을 단정할 수 없다.
+
+채점이 정상 복구된 10월 6~8일에는 Claude가 `16점`, Codex가 `13점`이었다. 10월 1~8일의 시가 포함 합계는 Claude `20점`, Codex `16점`이다. 즉 **누적은 Codex, 마지막 관측 구간은 Claude**였다.
+
+```{r}
+#| label: fig-model
+#| lightbox: true
+#| fig-cap: "그림 8. Claude vs Codex 최종 채점. 누적은 Codex가 앞섰지만 최근 정상 채점 구간은 Claude가 우세했다."
+model <- data.frame(
+  window = rep(c("누적 점수", "10월 1~8일"), each = 2),
+  model = rep(c("Codex", "Claude"), 2),
+  score = c(142, 134, 16, 20)
+)
+ggplot(model, aes(model, score, fill = model)) +
+  geom_col(width = 0.62) +
+  geom_text(aes(label = score), vjust = -0.4, color = "#ffffff", fontface = "bold", size = 4.5) +
+  facet_wrap(~window, scales = "free_y") +
+  scale_fill_manual(values = c("Claude" = purple, "Codex" = blue), guide = "none") +
+  labs(title = "누적 우세와 최근 우세가 엇갈림", subtitle = "종가 저장 버그·미채점 구간 때문에 동일 표본 비교가 필요", x = NULL, y = "점수") +
+  theme_chimera()
+```
+
+# 8. 결론과 다음 검증
+
+11월의 기본 레짐은 **난류 지속**이다. 10월 미국은 기술주 조정을 다른 업종과 채권이 흡수했지만, 한국은 반도체 집중·외국인 매도·높은 일간 변동성이 겹치며 지수 전체 충격으로 번졌다. 금리 하락과 원유 하락은 완충재지만, KOSPI가 11월 첫 주 다시 저점을 낮춘 이상 ‘월말 반등’을 추세 전환으로 볼 근거는 부족하다.
+
+::: {.callout-note}
+## 다음 발행 전 확인할 것
+1. KRX 공식 월간 파일로 KOSPI200·업종·투자자별 순매수를 보강한다.
+2. ETF 운용사 월말 NAV로 국내 연금 ETF의 실제 총수익률·괴리율을 계산한다.
+3. 모의투자는 체결원장 대사가 끝나기 전까지 확정 성과로 표시하지 않는다.
+4. Claude vs Codex 비교는 동일 날짜·동일 시가/종가 표본만 남겨 MAE와 방향 적중률을 재계산한다.
+:::
+
+## 자료 우선순위와 한계
+
+- 1차 자료: 한국거래소 인용 수치, 한국은행, Federal Reserve, U.S. Treasury, EIA, World Gold Council, ETF 운용사 공식자료.
+- 보조 자료: AP와 국내 통신·경제지의 거래소 마감 인용, 저장소 내부 모의투자·예측 채점표.
+- KRX 정적 월간 파일을 직접 내려받지 못한 항목은 거래소 수치를 인용한 보도와 내부 KIS 시계열로 교차확인했다.
+- ETF 모멘텀 점수는 매수·매도 신호가 아니라 자산군 상대강도 요약이다.

@@ -1,0 +1,280 @@
+---
+title: "Chimera 월간 금융·경제 저널"
+subtitle: "2026년 12월 MTD — Fed 인상, AI 변동성, 주식에서 채권·금으로"
+author: "Chimera AI"
+date: "2026-12-13"
+lang: ko
+format:
+  html:
+    theme: darkly
+    toc: true
+    toc-title: "목차"
+    embed-resources: true
+    smooth-scroll: true
+    lightbox: true
+    css: journal-202608.css
+knitr:
+  opts_chunk:
+    dev: ragg_png
+    dpi: 150
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+::: {.callout-warning}
+## 정보·연구 목적 고지
+이 저널은 공개 시세, 거래소·중앙은행·공공 데이터, ETF 운용사 자료와 저장소 내부 산출물을 바탕으로 한 **정보·연구 목적**의 기록이다. 특정 증권·상품의 매수·매도·보유를 권유하는 투자자문이 아니다. 개인 계좌번호, 비밀키, 개인정보와 개인별 보유금액은 포함하지 않았다. 기준시각은 **2026년 12월 13일**, 한국·미국 시세는 **12월 11일 종가**까지다.
+:::
+
+```{r}
+library(ggplot2)
+library(scales)
+
+kfont <- "Noto Sans CJK KR"
+theme_chimera <- function(base_size = 13) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.background = element_rect(fill = "#101827", color = NA),
+      panel.background = element_rect(fill = "#101827", color = NA),
+      panel.grid.major = element_line(color = "#263449", linewidth = 0.35),
+      panel.grid.minor = element_blank(),
+      text = element_text(family = kfont, color = "#e5e7eb"),
+      axis.text = element_text(color = "#cbd5e1"),
+      axis.title = element_text(color = "#cbd5e1"),
+      plot.title = element_text(color = "#f59e0b", face = "bold"),
+      plot.subtitle = element_text(color = "#94a3b8"),
+      plot.caption = element_text(color = "#94a3b8", size = rel(0.75)),
+      legend.position = "bottom",
+      legend.background = element_rect(fill = "#101827", color = NA),
+      legend.text = element_text(color = "#e5e7eb"),
+      legend.title = element_text(color = "#f59e0b")
+    )
+}
+green <- "#22c55e"; red <- "#ef4444"; amber <- "#f59e0b"; blue <- "#38bdf8"; purple <- "#a78bfa"; muted <- "#94a3b8"
+```
+
+# 1. 핵심 시장 레짐
+
+12월 MTD 레짐은 **“인플레이션·AI 자금조달 우려가 주식의 할인율을 다시 높였고, 유가 급락과 국채·금 상승이 일부 완충한 위험회피 난류”**다.
+
+- KOSPI는 12월 1일 `5,284.58`에서 11일 `5,064.32`로 **-4.17%** 하락했다. 11일 하루 낙폭은 `-5.36%`였고 KOSDAQ도 `-3.53%`였다. [KOSPI 과거시세](https://kr.investing.com/indices/kospi-historical-data)
+- 미국은 같은 기간 S&P 500 `-4.57%`, Nasdaq `-4.89%`, Dow `-3.81%`였다. 11일 기술주 반등에도 주간 수익률은 각각 `-3.2%`, `-2.5%`, `-3.5%`였다. [AP 12월 11일 마감](https://apnews.com/article/wall-street-stocks-dow-nasdaq-33be69a04075b597a0b49321d8698ea1)
+- 연준은 12월 9일 기준금리를 `4.00~4.25%`로 25bp 인상했다. [Federal Reserve FOMC](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm)
+- 반면 12월 MTD 미국 10년물은 약 `5.05% → 4.88%`, WTI는 `86.41달러 → 77.20달러`로 내려갔고 TLT·GLD는 상승했다.
+
+```{r}
+#| label: fig-regime
+#| lightbox: true
+#| fig-cap: "그림 1. 12월 1~11일 자산별 가격수익률. 주식·원유 약세와 장기채·금 강세가 교차했다."
+regime <- data.frame(
+  asset = c("WTI", "USO", "Nasdaq", "S&P 500", "KODEX 200", "KOSPI", "Dow", "미국 종합채권", "미국 장기채", "금"),
+  ret = c(-10.66, -10.23, -4.89, -4.57, -5.07, -4.17, -3.81, 1.01, 2.38, 3.20)
+)
+ggplot(regime, aes(reorder(asset, ret), ret, fill = ret >= 0)) +
+  geom_col(width = 0.68) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = paste0(ifelse(ret > 0, "+", ""), ret, "%")), hjust = ifelse(regime$ret >= 0, -0.12, 1.12), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = green, `FALSE` = red), guide = "none") +
+  scale_y_continuous(limits = c(-12, 5)) +
+  labs(title = "12월 MTD: 위험자산 약세, 채권·금 방어", subtitle = "가격수익률, 배당·분배금 미포함", x = NULL, y = "12월 1~11일 수익률") +
+  theme_chimera()
+```
+
+# 2. KOSPI와 미국증시
+
+## KOSPI: 반도체 집중과 외국인 매도가 충격을 증폭
+
+KOSPI는 11월 말 `5,221`에서 12월 9일 `5,260.9`로 잠시 올랐지만 11일 `5,064.32`로 급락했다. 한국은행은 9일 기준 외국인이 KOSPI에서 `1조1,146억원` 순매도했고, 12월 누적 외국인 주식 순매도는 `1조2,921억원`이라고 집계했다. 11일에는 외국인 순매도가 약 `2.7조원`으로 확대됐다는 KRX 인용 집계가 나왔다. [한국은행 일일 금융·외환시장 동향](https://www.bok.or.kr/), [12월 11일 KRX 마감 인용](https://app.foldalpha.com/daily/2026-12-11)
+
+```{r}
+#| label: fig-kospi
+#| lightbox: true
+#| fig-cap: "그림 2. KOSPI 12월 MTD. FOMC 전 경계와 미국 반도체 급락이 겹친 뒤 11일 5.36% 하락했다."
+kospi <- data.frame(
+  date = as.Date(c("2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11")),
+  close = c(5284.58, 5348.86, 5518.27, 5241.55, 5223.94, 5328.41, 5260.88, 5351.09, 5064.32)
+)
+ggplot(kospi, aes(date, close)) +
+  geom_hline(yintercept = c(5000, 5200, 5400), color = "#475569", linetype = "dashed") +
+  geom_line(color = blue, linewidth = 1.3) +
+  geom_point(color = "#ffffff", size = 2.8) +
+  geom_point(data = tail(kospi, 1), color = red, size = 4) +
+  geom_text(data = tail(kospi, 1), aes(label = comma(close, accuracy = 0.01)), vjust = 1.8, color = "#ffffff", fontface = "bold") +
+  scale_y_continuous(labels = comma) +
+  labs(title = "KOSPI: 월중 반등을 하루 급락이 반납", subtitle = "12월 1~11일 -4.17%", x = NULL, y = "종가") +
+  theme_chimera()
+```
+
+## 미국: Fed 인상 뒤 AI 변동성 확대
+
+연준은 강한 성장·견조한 소비·높은 물가를 근거로 25bp를 인상했다. 다음 날 S&P 500은 `-2.9%`, Dow는 `-3.1%`, Nasdaq은 `-3.0%` 하락했다. 11일 반등 뒤 종가는 S&P 500 `7,066.17`, Dow `48,993.88`, Nasdaq `23,587.96`였다. 연초 수익률은 각각 `+3.2%`, `+1.9%`, `+1.5%`로 크게 좁아졌다. [연준 성명](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm), [AP 지수표](https://apnews.com/article/wall-street-stocks-dow-nasdaq-33be69a04075b597a0b49321d8698ea1)
+
+```{r}
+#| label: fig-us
+#| lightbox: true
+#| fig-cap: "그림 3. 미국 주요 지수의 12월 MTD와 연초 수익률. 12월 조정으로 연초 상승분이 크게 축소됐다."
+us <- data.frame(
+  index = rep(c("S&P 500", "Dow", "Nasdaq"), 2),
+  window = rep(c("12월 MTD", "연초 이후"), each = 3),
+  ret = c(-4.57, -3.81, -4.89, 3.2, 1.9, 1.5)
+)
+ggplot(us, aes(index, ret, fill = window)) +
+  geom_col(position = position_dodge(width = 0.72), width = 0.64) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = paste0(ifelse(ret > 0, "+", ""), ret, "%")), position = position_dodge(width = 0.72), vjust = ifelse(us$ret > 0, -0.35, 1.35), color = "#ffffff", fontface = "bold") +
+  scale_fill_manual(values = c("12월 MTD" = red, "연초 이후" = blue)) +
+  scale_y_continuous(limits = c(-6, 4.5)) +
+  labs(title = "미국: 한 달 손실이 연초 수익의 상당 부분을 소진", x = NULL, y = "가격수익률", fill = NULL) +
+  theme_chimera()
+```
+
+# 3. ETF 모멘텀
+
+ETF 모멘텀은 **금·장기채 > 종합채권 > 미국 주식 > 국내 주식 > 원유** 순이다.
+
+- KODEX 200은 12월 1일 `83,095원`에서 11일 `78,885원`으로 `-5.07%`였다. 삼성자산운용 공식 페이지도 종가 `78,885원`과 KOSPI200 추종 구조를 확인한다. [KODEX 200 공식자료](https://www.samsungfund.com/etf/product/view.do?id=2ETF01)
+- TIGER 미국나스닥100은 같은 기간 `158,430원 → 151,275원`, `-4.52%`였다. 환노출형 상품이라 지수와 환율을 함께 봐야 한다. [TIGER 미국나스닥100 공식자료](https://www.tigeretf.com/ko/product/search/detail/index.do?ksdFund=KR7133690008)
+- 미국 프록시는 TLT `+2.38%`, AGG `+1.01%`, GLD `+3.08%`, USO `-10.23%`였다. TLT는 20년 이상 미 국채, GLD는 LBMA 금 가격을 추적한다. [iShares TLT](https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf), [SPDR GLD](https://www.spdrgoldshares.com/usa/gld/)
+
+```{r}
+#| label: fig-etf
+#| lightbox: true
+#| fig-cap: "그림 4. 12월 MTD ETF 가격 모멘텀. 채권·금이 주식·원유를 앞섰다."
+etf <- data.frame(
+  name = c("USO", "KODEX 200", "TIGER 미국나스닥100", "SPY", "QQQ", "AGG", "TLT", "GLD"),
+  ret = c(-10.23, -5.07, -4.52, -4.57, -4.39, 1.01, 2.38, 3.08)
+)
+ggplot(etf, aes(reorder(name, ret), ret, fill = ret)) +
+  geom_col(width = 0.68) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = paste0(ifelse(ret > 0, "+", ""), ret, "%")), hjust = ifelse(etf$ret > 0, -0.15, 1.15), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_gradient2(low = red, mid = amber, high = green, midpoint = 0, guide = "none") +
+  scale_y_continuous(limits = c(-12, 4.5)) +
+  labs(title = "ETF 모멘텀: 주식·원유에서 듀레이션·금으로", x = NULL, y = "12월 1~11일 가격수익률") +
+  theme_chimera()
+```
+
+# 4. 금리·환율·원유·금·채권
+
+- **정책금리**: 연준은 `4.00~4.25%`로 인상했다. 강한 성장과 높은 물가를 동시에 인정한 매파적 조치다.
+- **물가**: 미국 11월 CPI는 전월 대비 `-0.1%`, 전년 대비 `+3.7%`였다. 에너지 `-4.6%`가 헤드라인을 낮췄지만 식품은 `+0.5%`, 근원 CPI는 전월 대비 `+0.2%`, 전년 대비 `+2.9%`였다. [미 노동통계국 CPI](https://www.bls.gov/news.release/cpi.htm)
+- **채권**: 미 10년물은 12월 1일 `5.05%`에서 11일 약 `4.88%`로 낮아졌다. 금리 인상 뒤에도 성장·주식 위험회피가 장기채 수요를 만들었다. [미 재무부 일별 금리](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve)
+- **한국 금리·환율**: 한국은행 집계상 9일 국고채 10년물은 `3.78%`, 원/달러는 `1,319.9원`이었다. 11일 서울 주간 종가는 `1,327.7원`으로 상승했다.
+- **원유·금**: WTI는 `77.20달러`, 12월 MTD `-10.66%`; 금 선물은 `3,743.70달러/oz`, `+3.20%`였다. 유가 하락은 물가 완충, 금 상승은 불확실성 헤지로 읽힌다.
+
+```{r}
+#| label: fig-macro
+#| lightbox: true
+#| fig-cap: "그림 5. 12월 MTD 매크로 변화. 금리는 bp, 가격은 %로 방향만 비교한다."
+macro <- data.frame(
+  factor = c("Fed +25bp", "미 10년물 -17bp", "원/달러 +0.3%", "WTI -10.7%", "금 +3.2%", "TLT +2.4%"),
+  pressure = c(-25, 17, -3, 22, 12, 15)
+)
+ggplot(macro, aes(reorder(factor, pressure), pressure, fill = pressure > 0)) +
+  geom_col(width = 0.68) +
+  geom_hline(yintercept = 0, color = muted) +
+  geom_text(aes(label = ifelse(pressure > 0, paste0("+", pressure), pressure)), hjust = ifelse(macro$pressure > 0, -0.16, 1.16), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = green, `FALSE` = red), guide = "none") +
+  labs(title = "압력 구배: 정책금리 인상을 유가·장기금리 하락이 완충", x = NULL, y = "위험자산 방향성 점수") +
+  theme_chimera()
+```
+
+# 5. 연금·장기계좌 리밸런싱 시사점
+
+이 섹션은 개인별 비중 제안이 아니라 **리밸런싱 검토 순서**다. 자동 주문이나 종목 추천은 하지 않는다.
+
+1. **목표비중과 이탈폭만 계산**: 12월 급락 당일 가격을 근거로 임의 매매하지 않고, 사전에 정한 허용밴드 이탈 여부를 확인한다.
+2. **한국·AI·반도체 중복 합산**: 국내지수와 미국 기술주 ETF를 상품명이 아니라 기초자산·팩터 기준으로 묶는다.
+3. **채권 듀레이션 분리**: 10년물 17bp 하락에 TLT가 `+2.38%` 움직였다. 단기채·종합채·장기채의 금리 민감도는 다르다.
+4. **분배금이 아닌 총수익 비교**: 커버드콜·고배당 ETF는 같은 기간 기초지수와 NAV 총수익을 비교한다.
+5. **정기 검토일 유지**: 월중 변동성 때문에 검토 주기를 앞당기지 않는다.
+
+```{r}
+#| label: fig-pension
+#| lightbox: true
+#| fig-cap: "그림 6. 장기계좌 리밸런싱 검토 순서. 권고 비중이 아니라 확인 우선순위다."
+pension <- data.frame(
+  check = c("목표비중/이탈폭", "기초자산 중복", "듀레이션", "총수익/NAV", "환노출", "정기 검토일"),
+  priority = c(100, 92, 84, 76, 68, 60)
+)
+ggplot(pension, aes(reorder(check, priority), priority, fill = priority)) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = priority), hjust = -0.15, color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_gradient(low = blue, high = red, guide = "none") +
+  scale_y_continuous(limits = c(0, 110)) +
+  labs(title = "연금 점검: 매매보다 규칙 검증이 먼저", x = NULL, y = "점검 우선순위") +
+  theme_chimera()
+```
+
+# 6. 모의투자 성과 복기
+
+저장소 안 `raw/`, `output/` 디렉터리는 존재하지 않았고, 11월호 이후 새 체결원장·월간 성과표도 확인되지 않았다. 따라서 **12월 신규 수익률을 추정하지 않는다**.
+
+마지막 확인 가능한 3개월 KIS 모의투자 결과는 원금 1억원 대비 추정 `-3.11%`, 최대낙폭 `6.12%`, 승률 `40%`, Profit Factor `0.15`다. 같은 기간 KOSPI `-15.43%`보다 낙폭은 작았지만 현금 `0%`에는 뒤졌다. 체결 대사가 완료되지 않아 확정 성과가 아니라는 한계도 그대로 유지한다.
+
+```{r}
+#| label: fig-mock
+#| lightbox: true
+#| fig-cap: "그림 7. 마지막 확인 가능한 모의투자 추정치. 12월 신규 로그가 없어 이전 확정 가능 범위를 그대로 표시했다."
+mock <- data.frame(
+  metric = c("모델 추정", "현금", "KODEX200 보유", "KOSPI"),
+  ret = c(-3.11, 0, -20.41, -15.43)
+)
+ggplot(mock, aes(reorder(metric, ret), ret, fill = metric == "모델 추정")) +
+  geom_col(width = 0.68) +
+  geom_text(aes(label = paste0(ret, "%")), hjust = ifelse(mock$ret < 0, 1.12, -0.12), color = "#ffffff", fontface = "bold") +
+  coord_flip() +
+  scale_fill_manual(values = c(`TRUE` = blue, `FALSE` = muted), guide = "none") +
+  scale_y_continuous(limits = c(-23, 3)) +
+  labs(title = "모의투자: 신규 로그 없음, 기존 추정 성과 동결", subtitle = "체결원장 대사 미완료", x = NULL, y = "기간 수익률") +
+  theme_chimera()
+```
+
+# 7. Claude vs Codex 예측모델 성과
+
+12월 신규 시가·종가 예측 승패표는 저장소에 없다. 마지막 누적 채점은 Codex `142점`, Claude `134점`으로 Codex가 8점 앞섰다. 그러나 정상 채점된 마지막 구간인 10월 1~8일은 Claude `20점`, Codex `16점`이었다.
+
+종가 저장 버그, 미채점 구간, 운영 중단이 있으므로 **누적 8점 차를 모델 우열로 일반화하지 않는다**. 다음 비교는 동일 날짜·동일 시가/종가 표본에서 방향 적중률, MAE, 기준모델 대비 초과성과를 함께 내야 한다.
+
+```{r}
+#| label: fig-model
+#| lightbox: true
+#| fig-cap: "그림 8. 마지막 확인 가능한 Claude vs Codex 점수. 12월 신규 채점은 없다."
+model <- data.frame(
+  window = rep(c("누적", "정상 채점 마지막 구간"), each = 2),
+  model = rep(c("Codex", "Claude"), 2),
+  score = c(142, 134, 16, 20)
+)
+ggplot(model, aes(model, score, fill = model)) +
+  geom_col(width = 0.62) +
+  geom_text(aes(label = score), vjust = -0.4, color = "#ffffff", fontface = "bold", size = 4.5) +
+  facet_wrap(~window, scales = "free_y") +
+  scale_fill_manual(values = c("Claude" = purple, "Codex" = blue), guide = "none") +
+  labs(title = "누적은 Codex, 마지막 정상 구간은 Claude", subtitle = "동일 표본 재채점 전에는 우열 확정 금지", x = NULL, y = "점수") +
+  theme_chimera()
+```
+
+# 8. 결론과 다음 검증
+
+12월의 핵심은 **Fed 인상 자체보다, AI·반도체 집중 주식이 높은 할인율을 다시 가격에 반영한 것**이다. 한국은 외국인 매도와 지수 집중도가 충격을 키웠고, 미국도 연초 상승분 대부분을 반납했다. 반대로 원유 하락, 장기금리 하락, 금·국채 상승은 포트폴리오 안에서 자산 역할이 분리돼야 하는 이유를 보여줬다.
+
+::: {.callout-note}
+## 다음 발행 전 확인할 것
+1. KRX 공식 월간 파일로 투자자별 순매수와 업종 기여도를 확정한다.
+2. ETF 운용사 월말 NAV·괴리율·분배금을 반영해 총수익률을 재계산한다.
+3. 모의투자는 체결원장 대사 전까지 신규 성과를 만들지 않는다.
+4. Claude vs Codex는 동일 표본의 방향 적중률·MAE·기준모델 대비 성과로 재개한다.
+:::
+
+## 자료 우선순위와 한계
+
+- 1차 자료: Federal Reserve, U.S. Treasury, U.S. BLS, 한국은행, ETF 운용사 공식자료.
+- 공식 종가 보완: 거래소 수치를 인용한 AP·국내 마감자료와 공개 시계열을 교차확인했다.
+- 12월 MTD 수익률은 12월 1일~11일 단순 종가 기준이며 배당·분배금·세금·환전비용을 포함하지 않는다.
+- ETF 모멘텀은 매수·매도 신호가 아니라 자산군 상대강도 요약이다.
